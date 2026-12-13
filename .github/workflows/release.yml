@@ -1,0 +1,63 @@
+name: Release
+
+# Push a tag that matches the app version (e.g. `git tag v1.0.1 && git push origin v1.0.1`)
+# to build the Windows installers and publish them as a GitHub Release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  release:
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check tag matches app version
+        if: github.event_name == 'push'
+        shell: pwsh
+        run: |
+          $version = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          if ("v$version" -ne "${{ github.ref_name }}") {
+            Write-Error "Tag ${{ github.ref_name }} does not match app version v$version (src-tauri/tauri.conf.json)."
+            exit 1
+          }
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Rust tests
+        shell: pwsh
+        run: |
+          npm run build
+          cd src-tauri
+          cargo test --locked
+
+      - uses: tauri-apps/tauri-action@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: v__VERSION__
+          releaseName: PassWriter v__VERSION__
+          releaseBody: |
+            Windows kurulum dosyaları:
+            - `PassWriter_*_x64-setup.exe`: önerilen, yönetici yetkisi istemez
+            - `PassWriter_*_x64_en-US.msi`: kurumsal dağıtım için
+
+            Kurulum dosyaları imzasız olduğu için Windows SmartScreen uyarı verebilir: "Ek bilgi" → "Yine de çalıştır".
+          generateReleaseNotes: true
+          releaseDraft: false
+          prerelease: false

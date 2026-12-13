@@ -74,6 +74,19 @@ Kurulum dosyası (NSIS + MSI, `src-tauri/target/release/bundle/`):
 npm run app:build
 ```
 
+## Sürüm yayınlama
+
+GitHub Actions her `main` push'unda ve PR'da arayüzü derleyip Rust testlerini çalıştırır (`ci.yml`). Yeni sürüm için:
+
+1. `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml` ve `package.json` içindeki sürümü artırın.
+2. Etiketi gönderin:
+
+```bash
+git tag v1.0.1 && git push origin v1.0.1
+```
+
+`release.yml` etiketin uygulama sürümüyle eşleştiğini kontrol eder, testleri çalıştırır, NSIS ve MSI kurulum dosyalarını derler ve GitHub Release olarak yayınlar. Kurulum dosyaları imzasızdır; SmartScreen uyarısı görülebilir.
+
 ## Bilinen sınırlar
 
 - Windows güvenli masaüstüne (UAC, Ctrl+Alt+Del, oturum açma ekranı) yazılamaz.
